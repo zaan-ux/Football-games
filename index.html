@@ -1,389 +1,119 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Football Legend Career</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Football Club — прототип</title>
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #0a0e1a 0%, #1a1a2e 50%, #16213e 100%);
-            color: white;
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
+  <style>
+    * { box-sizing: border-box; }
 
-        :root {
-            --accent: #00e676;
-            --accent2: #00b0ff;
-            --dark: #0a0e1a;
-            --card: rgba(255,255,255,0.06);
-            --card-hover: rgba(255,255,255,0.12);
-        }
+    body {
+      margin: 0;
+      background: #08111d;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
 
-        /* ========== ГЛАВНОЕ МЕНЮ ========== */
-        .screen {
-            display: none;
-            min-height: 100vh;
-            padding: 20px;
-            animation: fadeIn 0.4s ease;
-        }
+    #stadium {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+    }
 
-        .screen.active {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
+    #stadium canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
 
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+    .shade {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: linear-gradient(90deg, #07111deF, #07111d99);
+    }
 
-        .logo {
-            margin-top: 60px;
-            text-align: center;
-        }
+    main {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      padding: 28px;
+      display: flex;
+      align-items: center;
+    }
 
-        .logo h1 {
-            font-size: 32px;
-            font-weight: 900;
-            background: linear-gradient(90deg, var(--accent), var(--accent2));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
+    .panel {
+      width: min(460px, 100%);
+      padding: 26px;
+      border: 1px solid #ffffff20;
+      border-radius: 18px;
+      background: #0b1726ee;
+      box-shadow: 0 20px 70px #0008;
+    }
 
-        .logo p {
-            color: #888;
-            font-size: 14px;
-            margin-top: 5px;
-        }
+    h1 { margin: 0 0 8px; font-size: 32px; }
+    h2 { margin: 0 0 12px; }
+    p { color: #bdcbe0; line-height: 1.5; }
 
-        .menu-buttons {
-            margin-top: 50px;
-            width: 100%;
-            max-width: 350px;
-        }
+    .button-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 20px;
+    }
 
-        .btn {
-            display: block;
-            width: 100%;
-            padding: 16px;
-            margin-bottom: 14px;
-            border: none;
-            border-radius: 14px;
-            font-size: 17px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.2s;
-            text-align: center;
-        }
+    button {
+      min-height: 50px;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 10px;
+      color: white;
+      background: #18304c;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
 
-        .btn:active {
-            transform: scale(0.96);
-        }
+    button:hover { background: #254a70; }
+    button.primary { background: #087f5b; }
+    button.primary:hover { background: #09976b; }
 
-        .btn-primary {
-            background: linear-gradient(90deg, var(--accent), #00c853);
-            color: #000;
-        }
+    .small { color: #9eb1c9; font-size: 13px; }
 
-        .btn-secondary {
-            background: var(--card);
-            color: white;
-            border: 1px solid rgba(255,255,255,0.1);
-        }
-
-        .btn-accent {
-            background: linear-gradient(90deg, var(--accent2), #0091ea);
-            color: white;
-        }
-
-        /* ========== ВЫБОР ЛИГИ ========== */
-        .header {
-            width: 100%;
-            max-width: 500px;
-            display: flex;
-            align-items: center;
-            padding: 15px 0;
-        }
-
-        .back-btn {
-            background: none;
-            border: none;
-            color: white;
-            font-size: 24px;
-            cursor: pointer;
-            padding: 5px 15px 5px 0;
-        }
-
-        .header h2 {
-            font-size: 22px;
-            font-weight: 800;
-        }
-
-        .league-list {
-            width: 100%;
-            max-width: 500px;
-            margin-top: 20px;
-        }
-
-        .league-card {
-            display: flex;
-            align-items: center;
-            padding: 18px;
-            margin-bottom: 12px;
-            background: var(--card);
-            border-radius: 14px;
-            cursor: pointer;
-            transition: all 0.2s;
-            border: 1px solid rgba(255,255,255,0.05);
-        }
-
-        .league-card:active {
-            background: var(--card-hover);
-            transform: scale(0.98);
-        }
-
-        .league-flag {
-            font-size: 36px;
-            margin-right: 16px;
-        }
-
-        .league-info h3 {
-            font-size: 18px;
-            font-weight: 700;
-        }
-
-        .league-info p {
-            color: #888;
-            font-size: 13px;
-            margin-top: 3px;
-        }
-
-        /* ========== ВЫБОР КЛУБА ========== */
-        .club-grid {
-            width: 100%;
-            max-width: 500px;
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 12px;
-            margin-top: 20px;
-            padding-bottom: 40px;
-        }
-
-        .club-card {
-            background: var(--card);
-            border-radius: 14px;
-            padding: 16px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.2s;
-            border: 1px solid rgba(255,255,255,0.05);
-        }
-
-        .club-card:active {
-            background: var(--card-hover);
-            transform: scale(0.96);
-        }
-
-        .club-badge {
-            font-size: 40px;
-            margin-bottom: 8px;
-        }
-
-        .club-name {
-            font-size: 14px;
-            font-weight: 700;
-        }
-
-        .club-rating {
-            color: var(--accent);
-            font-size: 12px;
-            margin-top: 4px;
-        }
-
-        /* ========== СКРОЛЛ ========== */
-        ::-webkit-scrollbar {
-            width: 4px;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: var(--accent);
-            border-radius: 4px;
-        }
-    </style>
+    @media (max-width: 600px) {
+      main { align-items: flex-end; padding: 14px; }
+      .panel { padding: 20px; }
+      h1 { font-size: 27px; }
+    }
+  </style>
 </head>
+
 <body>
+  <div id="stadium"></div>
+  <div class="shade"></div>
 
-    <!-- ГЛАВНОЕ МЕНЮ -->
-    <div class="screen active" id="mainMenu">
-        <div class="logo">
-            <h1>⚽ FOOTBALL LEGEND</h1>
-            <p>Career Mode 2027</p>
-        </div>
-        <div class="menu-buttons">
-            <button class="btn btn-primary" onclick="showScreen('leagueSelect')">🏆 Начать карьеру</button>
-            <button class="btn btn-secondary" onclick="alert('Скоро!')">🎯 Тренировки</button>
-            <button class="btn btn-secondary" onclick="alert('Скоро!')">⚙️ Настройки</button>
-        </div>
-    </div>
+  <main>
+    <section class="panel" id="panel"></section>
+  </main>
 
-    <!-- ВЫБОР ЛИГИ -->
-    <div class="screen" id="leagueSelect">
-        <div class="header">
-            <button class="back-btn" onclick="showScreen('mainMenu')">←</button>
-            <h2>Выбери лигу</h2>
-        </div>
-        <div class="league-list">
-            <div class="league-card" onclick="selectLeague('premier')">
-                <span class="league-flag">🏴󠁧󠁢󠁥󠁮󠁧󠁿</span>
-                <div class="league-info">
-                    <h3>Премьер-Лига</h3>
-                    <p>Англия • 20 команд</p>
-                </div>
-            </div>
-            <div class="league-card" onclick="selectLeague('laliga')">
-                <span class="league-flag">🇪🇸</span>
-                <div class="league-info">
-                    <h3>Ла Лига</h3>
-                    <p>Испания • 20 команд</p>
-                </div>
-            </div>
-            <div class="league-card" onclick="selectLeague('seriea')">
-                <span class="league-flag">🇮🇹</span>
-                <div class="league-info">
-                    <h3>Серия А</h3>
-                    <p>Италия • 20 команд</p>
-                </div>
-            </div>
-            <div class="league-card" onclick="showScreen('mainMenu'); alert('Скоро!');" >
-                <span class="league-flag">🇩🇪</span>
-                <div class="league-info">
-                    <h3>Бундеслига</h3>
-                    <p>Германия • 18 команд</p>
-                </div>
-            </div>
-            <div class="league-card" onclick="showScreen('mainMenu'); alert('Скоро!');">
-                <span class="league-flag">🇫🇷</span>
-                <div class="league-info">
-                    <h3>Лига 1</h3>
-                    <p>Франция • 20 команд</p>
-                </div>
-            </div>
-        </div>
-    </div>
+  <!-- Three.js — библиотека для 3D-графики в браузере -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
-    <!-- ВЫБОР КЛУБА (АПЛ) -->
-    <div class="screen" id="clubSelect">
-        <div class="header">
-            <button class="back-btn" onclick="showScreen('leagueSelect')">←</button>
-            <h2>Выбери клуб</h2>
-        </div>
-        <div class="club-grid" id="clubGrid"></div>
-    </div>
+  <script>
+    const panel = document.querySelector("#panel");
 
-    <script>
-        // ===== ДАННЫЕ КЛУБОВ АПЛ =====
-        const premierLeagueTeams = [
-            { name: 'Ман Сити', badge: '🔵', rating: 92 },
-            { name: 'Арсенал', badge: '🔴', rating: 90 },
-            { name: 'Ливерпуль', badge: '🔴', rating: 91 },
-            { name: 'Челси', badge: '🔵', rating: 87 },
-            { name: 'Тоттенхэм', badge: '⚪', rating: 85 },
-            { name: 'МЮ', badge: '🔴', rating: 84 },
-            { name: 'Астон Вилла', badge: '🟤', rating: 84 },
-            { name: 'Ньюкасл', badge: '⬛', rating: 83 },
-            { name: 'Брайтон', badge: '🔵', rating: 80 },
-            { name: 'Вест Хэм', badge: '🔴', rating: 78 },
-            { name: 'Кристал Пэлас', badge: '🔴', rating: 78 },
-            { name: 'Эвертон', badge: '🔵', rating: 77 },
-            { name: 'Фулхэм', badge: '⚪', rating: 76 },
-            { name: 'Вулверхэмптон', badge: '🟡', rating: 76 },
-            { name: 'Ипсвич', badge: '🔵', rating: 74 },
-            { name: 'Борнмут', badge: '🔴', rating: 77 },
-            { name: 'Ноттингэм', badge: '⬜', rating: 76 },
-            { name: 'Лестер', badge: '🔵', rating: 75 },
-            { name: 'Саутгемптон', badge: '🔴', rating: 74 },
-            { name: 'Ипсвич Таун', badge: '⚪', rating: 73 },
-        ];
+    const clubs = [
+      { name: "Northbridge FC", color: 0x35a7ff },
+      { name: "Royal Madrid", color: 0xf4c542 },
+      { name: "Milano Red", color: 0xe63946 },
+      { name: "Paris Blue", color: 0x3a86ff },
+      { name: "London City", color: 0x35c77a }
+    ];
 
-        // ===== ЛА ЛИГА =====
-        const laLigaTeams = [
-            { name: 'Реал Мадрид', badge: '⚪', rating: 93 },
-            ̅{ name: 'Барселона', badge: '🔵', rating: 91 },
-            { name: Ла Лига' , badge: '🔴', rating: 79 },
-            { name: 'Атлетико Мадрин' , badge: '🔴', rating: 87 },
-            { name: 'Реал Sociedad' , badge: '🔵', rating: 81 },
-            { name: 'Реал Бетис', badge: '🟢', rating: 80 },
-            { name: 'Атлетик Бильбао', badge: '🔴', rating: 80 },
-            { name: 'Вильяреал', badge: '🟡', rating: 82 },
-            { name: 'Жирона', badge: '🔴', rating: 78 },
-            { name: 'Осасуна', badge: '🔴', rating: 74 },
-            { name: 'Сельта', badge: '⚪', rating: 75 },
-            { name: 'Гранада', badge: '🔴', rating: 73 },
-            { name: 'Майорка', badge: '🟡', rating: 74 },
-            { name: 'Алавес', badge: '🔵', rating: 72 },
-            { name: 'Лас-Пальмас', badge: '🟡', rating: 72 },
-            { name: 'Вальядолид', badge: '🟣', rating: 71 },
-            { name: 'Кадис', badge: '🟡', rating: 71 },
-            { name: 'эльче', badge: '🔵', rating: 73 },
-            { name: 'Хетафе', badge: '🔵', rating: 74 },
-            { name: 'Леванте', badge: '🔵', rating: 72 },
-        ];
+    let chosenClub = clubs[0];
+    let timer = null;
+    let half = 1;
+    let seconds = 180;
 
-        let currentLeague = null;
-
-        function showScreen(id) {
-            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-            document.getElementById(id).classList.add('active');
-        }
-
-        function selectLeague(league) {
-            currentLeague = league;
-            if (league === 'premier') {
-                renderClubGrid(premierLeagueTeams);
-                showScreen('clubSelect');
-            } else if (league === 'laliga') {
-                renderClubGrid(laLigaTeams);
-                showScreen('clubSelect');
-            }
-        }
-
-        function renderClubGrid(teams) {
-            const grid = document.getElementById('clubGrid');
-            grid.innerHTML = teams.map(t => `
-                <div class="club-card" onclick="selectClub('${t.name}')">
-                    <div class="club-badge">${t.badge}</div>
-                    <div class="club-name">${t.name}</div>
-                    <div class="club-rating">★ ${t.rating}</div>
-                </div>
-            `).join('');
-        }
-
-        function selectClub(name) {
-            alert('Ты выбрал: ' + name + '! 🎉\n\nСледующий шаг — хаб управления клубом.');
-            saveCareer(name);
-        }
-
-        function saveCareer(clubName) {
-            localStorage.setItem('football_career_club', clubName);
-            localStorage.setItem('football_career_league', currentLeague);
-        }
-
-        // Проверяем есть ли сохранение
-        window.onload = () => {
-            const saved = localStorage.getItem('football_career_club');
-            if (saved) {
-                console.log('Найдено сохранение:', saved);
-            }
-        };
-    </script>
-</body>
-  </html>
+    function button(text, action, primary = false) {
+      return `<button class="${primary ? "primary" : ""}"
