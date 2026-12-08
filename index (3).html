@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Football League 2027</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- ГЛАВНОЕ МЕНЮ -->
+<div class="screen active" id="scr-menu">
+  <div class="logo">FOOTBALL<br>LEAGUE <span>2027</span></div>
+  <button class="big green" id="btn-cont" onclick="ui.resumeCareer()" style="display:none">ПРОДОЛЖИТЬ КАРЬЕРУ</button>
+  <button class="big" onclick="career.startSel()">НАЧАТЬ КАРЬЕРУ</button>
+  <button class="big" onclick="ui.show('scr-train')">ТРЕНИРОВКИ</button>
+  <button class="big" onclick="ui.show('scr-set')">НАСТРОЙКИ</button>
+  <div class="foot">v0.1 прототип &middot; GitHub Pages</div>
+</div>
+
+<!-- ВЫБОР ЛИГИ -->
+<div class="screen" id="scr-league">
+  <h1>Выбери лигу</h1>
+  <div id="league-list" class="grid"></div>
+  <button class="back" onclick="ui.show('scr-menu')">&larr; Назад</button>
+</div>
+
+<!-- ВЫБОР КЛУБА -->
+<div class="screen" id="scr-club">
+  <h1 id="club-title">Выбери клуб</h1>
+  <div id="club-grid" class="grid"></div>
+  <div id="club-info" class="panel"></div>
+  <button class="big green" id="btn-go" onclick="career.begin()" disabled>НАЧАТЬ КАРЬЕРУ</button>
+  <button class="back" onclick="ui.show('scr-league')">&larr; Назад</button>
+</div>
+
+<!-- ХАБ КАРЬЕРЫ -->
+<div class="screen" id="scr-hub">
+  <div class="hub-head">
+    <div><b id="hub-club"></b><br><small id="hub-info"></small></div>
+    <div id="hub-budget"></div>
+  </div>
+  <div class="tabs">
+    <button data-t="table" class="on" onclick="ui.tab('table')">Таблица</button>
+    <button data-t="squad" onclick="ui.tab('squad')">Состав</button>
+    <button data-t="market" onclick="ui.tab('market')">Трансферы</button>
+    <button data-t="stats" onclick="ui.tab('stats')">Статистика</button>
+    <button data-t="cal" onclick="ui.tab('cal')">Календарь</button>
+  </div>
+  <div id="hub-body"></div>
+  <button class="big green" onclick="match.preMatch()">ИГРАТЬ МАТЧ</button>
+  <button class="back" onclick="ui.show('scr-menu')">&larr; В меню</button>
+</div>
+
+<!-- СОСТАВЫ ПЕРЕД МАТЧЕМ -->
+<div class="screen" id="scr-pre">
+  <h1>Матч дня</h1>
+  <div id="pre-xis" class="row2 panel"></div>
+  <button class="big green" onclick="match.start()">НА ПОЛЕ</button>
+</div>
+
+<!-- МАТЧ -->
+<div class="screen" id="scr-match">
+  <div id="hud"><span id="hud-score">0 : 0</span><span id="hud-time">00:00</span></div>
+  <div id="joyzone"></div>
+  <div id="btns">
+    <button id="b-pass">ПАС</button>
+    <button id="b-shoot">УДАР</button>
+    <button id="b-sprint">СПРИНТ</button>
+  </div>
+  <div id="msg"></div>
+</div>
+
+<!-- ПЕРЕРЫВ -->
+<div class="screen" id="scr-break">
+  <h1>Перерыв</h1>
+  <div class="panel small">Нажми игрока на поле, затем замену со скамейки</div>
+  <div id="brk-onside" class="col"></div>
+  <div id="brk-bench" class="col"></div>
+  <button class="big green" onclick="match.secondHalf()">ВТОРОЙ ТАЙМ</button>
+</div>
+
+<!-- КОНЕЦ МАТЧА -->
+<div class="screen" id="scr-post">
+  <h1 id="post-res"></h1>
+  <div id="post-stats" class="panel"></div>
+  <div id="post-players"></div>
+  <button class="big green" onclick="career.afterMatch()">ДАЛЕЕ</button>
+</div>
+
+<!-- ТРЕНИРОВКИ -->
+<div class="screen" id="scr-train">
+  <h1>Тренировки</h1>
+  <button class="big" onclick="ui.show('scr-howto')">УПРАВЛЕНИЕ: ОБУЧЕНИЕ</button>
+  <button class="big" onclick="training.start()">ПЕНАЛЬТИ: ПРАКТИКА</button>
+  <button class="back" onclick="ui.show('scr-menu')">&larr; Назад</button>
+</div>
+
+<!-- НАСТРОЙКИ -->
+<div class="screen" id="scr-set">
+  <h1>Настройки</h1>
+  <div class="panel">
+    <label>Графика:
+      <select id="set-q"><option value="0.5">Низкая</option><option value="1" selected>Средняя</option><option value="2">Высокая</option></select>
+    </label>
+    <label>Длина тайма: <span id="set-hl-v">3 мин</span>
+      <input type="range" id="set-hl" min="1" max="5" value="3">
+    </label>
+    <label>Сложность:
+      <select id="set-diff"><option>Легко</option><option selected>Норма</option><option>Сложно</option></select>
+    </label>
+    <label>Звук: <input type="checkbox" id="set-snd" checked></label>
+    <button class="big green" onclick="settings.save()">СОХРАНИТЬ</button>
+    <button class="back red" onclick="career.wipe()">Сбросить карьеру</button>
+  </div>
+  <button class="back" onclick="ui.show('scr-menu')">&larr; Назад</button>
+</div>
+
+<!-- ОБУЧЕНИЕ -->
+<div class="screen" id="scr-howto">
+  <h1>Как играть</h1>
+  <div class="panel">
+    <p>Левая половина экрана — джойстик: ведение и бег.</p>
+    <p><b>ПАС</b> — пас партнёру по направлению стика.</p>
+    <p><b>УДАР</b> — держи дольше, чтобы пробить сильнее.</p>
+    <p><b>СПРИНТ</b> — держи для ускорения.</p>
+    <p>Без мяча твой ближайший игрок сам идёт на мяч.</p>
+  </div>
+  <button class="big green" onclick="training.start()">ПОНЯТНО, НА ПЕНАЛЬТИ</button>
+  <button class="back" onclick="ui.show('scr-menu')">&larr; Назад</button>
+</div>
+
+<script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
