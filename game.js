@@ -234,10 +234,7 @@ const career = {
     s.fixtures.forEach((rd,r)=>{
       h+='<b>Тур '+(r+1)+(r===s.week?" ●":"")+'</b><br>';
       rd.forEach(p=>{
-        const t=s.table[p[0]], u=s.table[p[1]];
-        const played = t.gp> (r>=s.week? r : r-1); // грубо: считаем сыгранным, если тур < текущего
         const done = r<s.week;
-        const score = done? (s.__results&&s.__results[r]? s.__results[r][p[0]+""+"_"+p[1]]||null:null) : null;
         const scTxt = done && s.__res && s.__res[r] ? s.__res[r][p[0]+"_"+p[1]] : "— : —";
         h+= (p[0]===s.clubIdx||p[1]===s.clubIdx?"<b>":"") + s.clubs[p[0]]+" "+scTxt+" "+s.clubs[p[1]] +
             (p[0]===s.clubIdx||p[1]===s.clubIdx?"</b>":"") + "<br>";
@@ -270,13 +267,11 @@ const career = {
   afterMatch(){
     if(match.mode==="train"){ ui.show("scr-menu"); return; }
     const M=match.M;
-    const opp=match.lastOpp;
     this.simOthers({home:match.userHome, g:M.score});
     this.s.week++;
     if(this.s.week>=this.s.fixtures.length){
       const place=this.place();
       ui.toast("Сезон окончен! Твоё место: "+place);
-      // новый сезон
       this.s.table=this.s.clubs.map(()=>({gp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}));
       this.s.fixtures=this.makeFixtures(10); this.s.week=0;
       this.s.market=this.genMarket();
@@ -402,12 +397,13 @@ const match = {
     this.M={ t:[{name:s.clubs[s.clubIdx],col:colA[0],xi,bench},
                  {name:s.clubs[opp.idx],col:colB[0],xi:oSq.slice(0,11),bench:oSq.slice(11)}],
              P, ball:{x:0,y:0,z:.35,vx:0,vy:0,vz:0,lastT:0,lastP:null,lastName:"—",save:false,out:false,scored:false},
-             holder:null, score:[0,0], time:0, half:1, poss:[0,0], shots:[0,0], passes:[0,0], stats:{},
+             holder:null, score:[0,0], time:0, half:1, poss:[0,0], shots:[0,0], passes:[0,0], stats:{}, scorers:[],
              pause:0, restart:0, sel:null };
     this.ballMesh=new THREE.Mesh(new THREE.SphereGeometry(.4,12,10),
       new THREE.MeshLambertMaterial({color:0xffffff}));
     this.scene.add(this.ballMesh);
     this.kickoff(Math.random()<.5?0:1);
+    this.active=true;
     ui.show("scr-match");
     audio.whistle();
     this.loop();
@@ -593,6 +589,13 @@ const match = {
         }
         continue;
       }
+      if(p===usr && p.team===0){
+        // без мяча управляемый игрок всё равно двигается джойстиком
+        const jl=Math.hypot(IN.jx,IN.jy);
+        if(jl>.15) this.moveTo(p,p.x+IN.jx*10,p.y-IN.jy*10, IN.sprint?10.5:8, dt);
+        else this.moveTo(p,B.x+B.vx*.15,B.y+B.vy*.15,8.6,dt);
+        continue;
+      }
       if(p.isGK){
         const gx=-49*p.side;
         const near=Math.hypot(B.x-gx,B.y)<14;
@@ -604,18 +607,17 @@ const match = {
       const myTeamHasBall=h? h.team===p.team : null;
       if(h===null){
         const chas=this.nearest(p.team,B.x,B.y,true);
-        if(chas===p) this.moveTo(p,B.x+B.vx*.15,B.y+B.vy*.15,8.6*AIspd,dt);
+        if(chas===p && p!==usr) this.moveTo(p,B.x+B.vx*.15,B.y+B.vy*.15,8.6*AIspd,dt);
         else{ const f=this.formTarget(p); this.moveTo(p,f.x,f.y,7.2*AIspd,dt); }
       } else if(myTeamHasBall){
         const f=this.formTarget(p);
         this.moveTo(p,f.x,f.y,7.4*AIspd,dt);
       } else {
         const chas=this.nearest(p.team,B.x,B.y,true);
-        if(chas===p) this.moveTo(p,B.x+B.vx*.15,B.y+B.vy*.15,8.8*AIspd,dt);
+        if(chas===p && p!==usr) this.moveTo(p,B.x+B.vx*.15,B.y+B.vy*.15,8.8*AIspd,dt);
         else{ const f=this.formTarget(p); this.moveTo(p,f.x*.92,f.y,7*AIspd,dt); }
       }
     }
-    // пасы игрока-ИИ партнёров команды пользователя — нет: управляет только пользователь
   },
 
   ballStep(dt){
@@ -649,7 +651,7 @@ const match = {
         if(B.scored) this.goal(B.x>0?0:1);
         else B.vx*=-.3;
       } else {
-        // мимо/аут за лицией → вратарь вводит
+        // мимо/аут за лицевую → вратарь вводит
         const gk=M.P.find(p=>p.isGK&&p.team===(B.x>0?1:0));
         B.x=clamp(B.x,-51,51);
         if(gk){ B.x=gk.x; B.y=gk.y; B.vx=0;B.vy=0;B.vz=0; this.setHolder(gk); }
@@ -663,14 +665,12 @@ const match = {
     const M=this.M, B=M.ball;
     for(const p of M.P){
       p.mesh.position.x=p.x; p.mesh.position.z=p.y; p.mesh.position.y=1.05;
-      const rotY=(p.team===0? Math.atan2(-p.vy,p.vx) : Math.atan2(-p.vy,p.vx));
-      p.mesh.rotation.y=rotY||0;
+      p.mesh.rotation.y=Math.atan2(-p.vy,p.vx)||0;
     }
     this.ballMesh.position.set(B.x,B.z,B.y);
     const cx=clamp(B.x*.5,-26,26);
     this.cam.position.set(cx,34,44);
     this.cam.lookAt(B.x*.6,0,B.y*.3);
-    // HUD
     const mins=Math.floor((M.half===1?0:45)+M.time/(settings.hl*60)*45);
     const secs=Math.floor((M.time/(settings.hl*60)*45%1)*60);
     $("hud-score").textContent=M.score[0]+" : "+M.score[1];
